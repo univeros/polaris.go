@@ -250,7 +250,7 @@ func TestVerifyAndResetPassword(t *testing.T) {
 	reset, _ := a.lastMail("ada@example.com", "password_reset")["token"].(string)
 	u, _ := url.Parse(a.web.ResetPasswordURL(reset))
 	expect(t, b.get(u.RequestURI()), 200, `type="hidden" name="token"`)
-	if a.srv.Graph() == nil || b.last.Header().Get("Referrer-Policy") != "no-referrer" {
+	if a.srv.Graph() == nil || b.last.Header().Get("Referrer-Policy") != "strict-origin" {
 		t.Fatal("a page with a reset token in its URL leaks the referrer")
 	}
 	expect(t, b.post("/auth/ui/reset", url.Values{"token": {reset}, "new_password": {"short"}}), 422, `role="alert"`)
@@ -315,8 +315,13 @@ func TestSecurityHeadersOnEveryPage(t *testing.T) {
 			}
 		}
 		if strings.Contains(csp, "unsafe") || h.Get("Cache-Control") != "no-store" || h.Get("X-Frame-Options") != "DENY" ||
-			h.Get("Referrer-Policy") != "no-referrer" || h.Get("X-Content-Type-Options") != "nosniff" {
+			h.Get("Referrer-Policy") != "strict-origin" || h.Get("X-Content-Type-Options") != "nosniff" {
 			t.Errorf("%s: headers %v", path, h)
+		}
+		// The meta tag wins over the header. Under no-referrer a browser posts a form with
+		// "Origin: null", which the origin check refuses (#66).
+		if body := rec.Body.String(); strings.HasPrefix(h.Get("Content-Type"), "text/html") && !strings.Contains(body, `<meta name="referrer" content="strict-origin">`) {
+			t.Errorf("%s: no strict-origin referrer tag:\n%s", path, body)
 		}
 	}
 	location(t, a.browser().get("/auth/ui"), "/auth/ui/sign-in")

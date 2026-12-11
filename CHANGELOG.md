@@ -9,6 +9,19 @@ Breaking changes are marked **Breaking**.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-11
+
+The forms of the sign-in pages of `plugins/ui` work in browsers. Upgrade if you use them. Nothing else changes, and there is
+no migration.
+
+### Fixed
+
+- `plugins/ui`: the forms of the sign-in pages work in browsers. The pages were served with `Referrer-Policy:
+  no-referrer`, under which a browser posts a form with `Origin: null`, and the origin check answered 403 "This form only
+  works at …". They are served with `strict-origin`, in the header and in `layout.html` (decision 92, #66). **If you override
+  `layout.html` through `ui.Config.Templates`**, change its `<meta name="referrer">` to `strict-origin` too: the tag wins
+  over the header.
+
 ## [1.1.1] - 2026-11-25
 
 With `AUTH_ACCESS_TOKEN_DENYLIST` on, ending one session now refuses its access tokens, and the `/admin/oauth` routes ask the
@@ -1112,7 +1125,8 @@ First release under the module path `github.com/univeros/polaris.go`.
 `v0.1.0` was tagged under the earlier module path `github.com/univeros/polaris-go`; it cannot be
 fetched as `github.com/univeros/polaris.go`. `v0.1.1` is the same code under the new path.
 
-[Unreleased]: https://github.com/univeros/polaris.go/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/univeros/polaris.go/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/univeros/polaris.go/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/univeros/polaris.go/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/univeros/polaris.go/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/univeros/polaris.go/compare/v0.7.3...v1.0.0

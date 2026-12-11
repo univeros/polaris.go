@@ -53,7 +53,9 @@ or `r.TLS`, and they do not trust `X-Forwarded-*`:
 
 - A form post is accepted only when the browser's `Origin` header is that origin (or, without
   `Origin`, `Sec-Fetch-Site: same-origin`); the session cookie authenticates a non-GET request on the
-  same terms. Behind a TLS-terminating proxy (nginx, Caddy, a cloud load balancer), where `r.TLS` is
+  same terms. A page of the host's that posts a form with that cookie must not be served with
+  `Referrer-Policy: no-referrer`, nor must an overridden `layout.html` declare it: the browser then
+  sends `Origin: null`, which is refused. Behind a TLS-terminating proxy (nginx, Caddy, a cloud load balancer), where `r.TLS` is
   nil and the Host may be an internal address, nothing needs configuring: set `BaseURL` (or
   `AUTH_ISSUER`) to the https URL browsers use.
 - Sessions are issued when that origin is https, or http on `localhost` / a loopback address in
@@ -124,7 +126,7 @@ the same cookie, which reads as a reused refresh token and ends the session.
   keyed from `APP_KEY`, compared in constant time) and must come from the configured origin.
 - Headers on every page: `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none';
   style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
-  (no script, no inline style), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+  (no script, no inline style), `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin`,
   `X-Content-Type-Options: nosniff`.
 - Redirects: `return_to`, `AfterSignIn` and `AfterSignOut` are same-origin paths or URLs on
   `BaseURL`'s origin or `RedirectOrigins`; anything else ends on `AfterSignIn`. The OAuth pages redirect only to

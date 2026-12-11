@@ -3532,3 +3532,28 @@ Tests: `TestEndingASessionEndsItsAccessToken`, `TestSuspendingAMemberEndsTheAcce
 `TestARevocationInTheHostsTransactionEndsTheAccessToken`; `internal/session/denylist_test.go`; `TestTheDenylistRefusesTheTokensOfAnEndedSession`
 (pipeline); `TestAnEndedSession…` (admin, oauth, mcp), `TestAnEndedDeviceSessionsAccessTokenIsRefused` (multisession);
 `TestAPrunedGuestsAccessTokenEndsWithTheDenylist` (anonymous).
+
+## 92. 2026-12-11 — The sign-in pages send their origin: `Referrer-Policy: strict-origin`
+
+Every form of `plugins/ui` answered 403 in a browser (#66). The pages said `Referrer-Policy: no-referrer` (decision 57), under
+which a browser posts a form with `Origin: null`, to its own origin too (Fetch, "append a request `Origin` header"), and
+`sameOrigin` refuses any `Origin` but the configured one. The tests' browser always sent a real `Origin`.
+
+- **`strict-origin`**, in the header and in `layout.html`'s meta tag, which wins over the header. The browser sends the real
+  `Origin` on a form post, and `Referer` is the bare origin everywhere.
+- **Not `same-origin`**, which #66 suggested and which also fixes the forms: it gives the full URL to pages of the same
+  origin. A host's terms page linked from the footer of `/reset?token=…` would read an unspent reset token in
+  `document.referrer`, and pass it on if it runs analytics.
+- **The check is unchanged:** `Origin: null` is still refused.
+- **Not changed:** the magic-link page of `plugins/passwordless` keeps `no-referrer`; no origin check guards its post.
+
+A host that overrides `layout.html` with a copy that says `no-referrer` must change it; the changelog says so.
+
+Security review (rule 6): no check is weakened. What another site now learns is the origin of the pages that linked to it;
+paths and tokens still reach nobody.
+
+Tests: `TestSecurityHeadersOnEveryPage` and `TestVerifyAndResetPassword` hold the header, the first one the tag too. Checked by hand with
+`examples/webapp`, unfixed and fixed, in Chromium, and fixed in Chromium and WebKit behind a TLS-terminating proxy: sign-up,
+verification, sign-in, sign-out and password reset.
+
+Released as `v1.1.2`: a bug fix.
