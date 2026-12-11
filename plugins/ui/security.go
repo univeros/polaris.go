@@ -157,8 +157,8 @@ func (p *Plugin) target(returnTo string) string {
 }
 
 // headers are set on every page: no caching, a strict CSP without inline script or style, no
-// framing, no referrer (reset tokens ride in URLs). formTargets are origins a form on the page may
-// end on through a redirect (the OAuth client's redirect URI).
+// framing, a referrer of the origin alone (reset tokens ride in URLs). formTargets are origins a
+// form on the page may end on through a redirect (the OAuth client's redirect URI).
 func (p *Plugin) headers(w http.ResponseWriter, formTargets ...string) {
 	forms := append(append([]string{"'self'"}, p.origins...), formTargets...)
 	h := w.Header()
@@ -166,7 +166,9 @@ func (p *Plugin) headers(w http.ResponseWriter, formTargets ...string) {
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src "+p.imgSrc+
 		"; form-action "+strings.Join(forms, " ")+"; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Frame-Options", "DENY")
-	h.Set("Referrer-Policy", "no-referrer")
+	// Not no-referrer: a browser then posts the forms with "Origin: null", which sameOrigin refuses.
+	// Not same-origin: the host's own pages would get the URL, token included. layout.html repeats it.
+	h.Set("Referrer-Policy", "strict-origin")
 	h.Set("X-Content-Type-Options", "nosniff")
 }
 
