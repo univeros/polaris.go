@@ -9,6 +9,17 @@ Breaking changes are marked **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- `plugins/ui`: the sign-up and reset pages ask for the password twice, and refuse two that differ (422, before the route
+  runs). With `ui.Config.TermsURL` or `PrivacyURL` set, the sign-up page has a required checkbox, "I agree to the Terms
+  of Service and the Privacy Policy.", linked to them; nothing is stored about it. New messages: `confirm_password`,
+  `agree_both`, `agree_terms`, `agree_privacy`, `terms_of_service`, `privacy_policy`, `error_password_mismatch`,
+  `error_agreement`. The pages still ship no JavaScript, and the JSON routes are unchanged (decision 93). **If you set
+  `TermsURL` or `PrivacyURL`**, your sign-up page gains the checkbox with this release. **If you override `sign-up.html`
+  or `reset.html`** through `ui.Config.Templates`, nothing changes for you: a page checks a field only when the form
+  carries it. Add `password_confirm` and `accept_terms` as the built-in files have them to get the checks.
+
 ## [1.1.2] - 2026-12-11
 
 The forms of the sign-in pages of `plugins/ui` work in browsers. Upgrade if you use them. Nothing else changes, and there is

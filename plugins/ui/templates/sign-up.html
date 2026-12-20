@@ -6,7 +6,11 @@
 <label for="password">{{.T.password}}</label>
 <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{.MinLength}}" aria-describedby="password-hint">
 <p class="hint" id="password-hint">{{.PasswordHint}}</p>
-<button type="submit">{{.T.sign_up}}</button>
+<label for="password_confirm">{{.T.confirm_password}}</label>
+<input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required minlength="{{.MinLength}}">
+{{if .Agreement}}<input type="hidden" name="accept_terms" value="0">
+<label class="choice agree"><input type="checkbox" name="accept_terms" value="1" required{{if .Accepted}} checked{{end}}> {{range .Agreement}}{{if .Href}}<a href="{{.Href}}" target="_blank" rel="noopener">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}</label>
+{{end}}<button type="submit">{{.T.sign_up}}</button>
 </form>
 <p>{{.T.have_account}} <a href="{{.Base}}/sign-in">{{.T.sign_in}}</a></p>
 {{end}}

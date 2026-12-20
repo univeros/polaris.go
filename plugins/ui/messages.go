@@ -24,6 +24,12 @@ var English = map[string]string{
 	"password":          "Password",
 	"new_password":      "New password",
 	"password_hint":     "At least {min} characters.",
+	"confirm_password":  "Confirm password",
+	"agree_both":        "I agree to the {terms} and the {privacy}.",
+	"agree_terms":       "I agree to the {terms}.",
+	"agree_privacy":     "I agree to the {privacy}.",
+	"terms_of_service":  "Terms of Service",
+	"privacy_policy":    "Privacy Policy",
 	"forgot_link":       "Forgot your password?",
 	"no_account":        "No account yet?",
 	"have_account":      "Already have an account?",
@@ -87,6 +93,8 @@ var English = map[string]string{
 	"error_device_code":         "That code is unknown or has expired.",
 	"error_request_expired":     "This authorization request is unknown or has expired. Start again from the application.",
 	"error_required":            "Fill in every field.",
+	"error_password_mismatch":   "The two passwords do not match.",
+	"error_agreement":           "Tick the box to agree before you create your account.",
 }
 
 // errorKeys maps the error codes of the JSON routes to catalog keys.

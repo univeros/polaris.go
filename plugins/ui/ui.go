@@ -46,7 +46,8 @@ type Config struct {
 	// PrimaryColor colours buttons, links and focus rings ("#rrggbb" or "#rgb"); PrimaryColorDark
 	// replaces it in dark mode (default PrimaryColor when set, else the built-in shades).
 	PrimaryColor, PrimaryColorDark string
-	// TermsURL and PrivacyURL are linked in the footer when set.
+	// TermsURL and PrivacyURL are linked in the footer when set, and the sign-up page then asks
+	// the user to agree to them: a required checkbox. Nothing is stored about the agreement.
 	TermsURL, PrivacyURL string
 	// AfterSignIn is where a sign-in without return_to ends; default "/".
 	AfterSignIn string

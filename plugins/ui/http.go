@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -117,6 +118,29 @@ func problems(t map[string]string, rep reply, fallback string) []string {
 		return out
 	}
 	return []string{t[fallback]}
+}
+
+// mistakes are the catalog keys of what a page refuses before it runs the route: a confirmation
+// that is not password, and an agreement left unticked (its hidden field arrives, its checkbox
+// does not). Each is checked only when the form carries its field: a host's template written
+// before the fields existed keeps working, and the JSON routes, open to anyone, know neither.
+func mistakes(r *http.Request, password string) []string {
+	var keys []string
+	if confirm, ok := r.PostForm["password_confirm"]; ok && confirm[0] != password {
+		keys = append(keys, "error_password_mismatch")
+	}
+	if accept, ok := r.PostForm["accept_terms"]; ok && !slices.Contains(accept, "1") {
+		keys = append(keys, "error_agreement")
+	}
+	return keys
+}
+
+// refuse renders page again with the texts of keys, as the routes answer invalid input: 422.
+func (p *Plugin) refuse(w http.ResponseWriter, r *http.Request, page string, v *view, keys []string) {
+	for _, key := range keys {
+		v.Errors = append(v.Errors, v.T[key])
+	}
+	p.render(w, r, http.StatusUnprocessableEntity, page, v)
 }
 
 // --- sign in ---
@@ -264,16 +288,25 @@ func (p *Plugin) mfa(w http.ResponseWriter, r *http.Request) {
 // --- sign up and email verification ---
 
 func (p *Plugin) signUp(w http.ResponseWriter, r *http.Request) {
-	email := strings.TrimSpace(r.PostFormValue("email"))
-	rep, err := p.call(w, r, http.MethodPost, "/auth/register", map[string]any{"email": email, "password": r.PostFormValue("password")}, "")
+	email, password := strings.TrimSpace(r.PostFormValue("email")), r.PostFormValue("password")
+	again := func() *view { // the form as it was sent, but for the passwords
+		v := p.newView(w, r, "sign_up_title")
+		v.Email, v.Accepted = email, slices.Contains(r.PostForm["accept_terms"], "1")
+		return v
+	}
+	if keys := mistakes(r, password); len(keys) > 0 {
+		p.refuse(w, r, "sign-up", again(), keys)
+		return
+	}
+	rep, err := p.call(w, r, http.MethodPost, "/auth/register", map[string]any{"email": email, "password": password}, "")
 	switch {
 	case err != nil:
 		p.fail(w, r, err)
 	case rep.ok(): // the same answer whether or not the address was free
 		http.Redirect(w, r, p.base+"/check-email", http.StatusSeeOther)
 	default:
-		v := p.newView(w, r, "sign_up_title")
-		v.Email, v.Errors = email, problems(v.T, rep, "error_generic")
+		v := again()
+		v.Errors = problems(v.T, rep, "error_generic")
 		p.render(w, r, rep.status, "sign-up", v)
 	}
 }
@@ -347,8 +380,14 @@ func (p *Plugin) resetPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Plugin) reset(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimSpace(r.PostFormValue("token"))
-	rep, err := p.call(w, r, http.MethodPost, "/auth/password/reset", map[string]any{"token": token, "new_password": r.PostFormValue("new_password")}, "")
+	token, password := strings.TrimSpace(r.PostFormValue("token")), r.PostFormValue("new_password")
+	if keys := mistakes(r, password); len(keys) > 0 { // the token is not spent, and stays out of sight
+		v := p.newView(w, r, "reset_title")
+		v.Token, v.TokenGiven = token, token != ""
+		p.refuse(w, r, "reset", v, keys)
+		return
+	}
+	rep, err := p.call(w, r, http.MethodPost, "/auth/password/reset", map[string]any{"token": token, "new_password": password}, "")
 	switch {
 	case err != nil:
 		p.fail(w, r, err)
@@ -358,6 +397,7 @@ func (p *Plugin) reset(w http.ResponseWriter, r *http.Request) {
 	default:
 		v := p.newView(w, r, "reset_title")
 		v.Token, v.Errors = token, problems(v.T, rep, "error_invalid_token")
+		v.TokenGiven = token != "" && rep.status == http.StatusUnprocessableEntity // the password was refused, not the token
 		p.render(w, r, rep.status, "reset", v)
 	}
 }

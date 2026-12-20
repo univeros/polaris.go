@@ -3557,3 +3557,37 @@ Tests: `TestSecurityHeadersOnEveryPage` and `TestVerifyAndResetPassword` hold th
 verification, sign-in, sign-out and password reset.
 
 Released as `v1.1.2`: a bug fix.
+
+## 93. 2026-12-20 — The sign-up and reset pages ask twice, and ask to agree
+
+The built-in pages of `plugins/ui` asked for a new password once, and linked a host's terms and privacy policy from the footer
+without asking anybody to agree to them. A person who mistypes a password they cannot see learns it at the next sign-in, and
+most hosts need the agreement before an account exists.
+
+- **The password twice.** `sign-up.html` and `reset.html` have a second field, `password_confirm`. HTML has no rule for "equal
+  to that field" and the pages ship no script, so the page compares the two before it runs the route, and answers 422 with the
+  error summary. The route is not run: no mail, and a reset token is not spent (the page keeps it hidden, as the link's page had it).
+  The reset page now keeps the token hidden too when the route refuses the password (422); it showed it in a field then. A token
+  the route refuses is still shown, to correct.
+- **The agreement.** With `Config.TermsURL` or `PrivacyURL` set, `sign-up.html` has a required checkbox, `accept_terms`. No new
+  `Config` field: without either URL there is nothing to agree to, and a host that links them wants the question. Its
+  sentence is one message with the placeholders `{terms}` and `{privacy}` (`agree_both`, `agree_terms`, `agree_privacy`), so a
+  locale orders the words as it needs; Go splits it into text and links and `html/template` writes them, so no markup is
+  built by hand. The links open in a new tab: the form keeps what was typed. A form that comes back refused keeps its tick.
+- **Checked only when the form carries the field.** A host's own `sign-up.html` or `reset.html` (`Config.Templates`) written
+  for 1.1 posts neither field and keeps working: no break within 1.x. The checkbox sits behind a hidden `accept_terms=0`, so
+  an unticked box still arrives. Nothing is given up: `POST /auth/register` and `POST /auth/password/reset` are public and
+  know neither field, so the page never was where a rule could be enforced against a client that skips it. Both checks protect the person
+  filling in the form, not the service.
+- **Nothing is stored** about the agreement (the owner's call). Recording when and to what would reach core: the register
+  route, a migration, the fixtures.
+- **No show or hide button** on the password fields (the owner's call). It needs a script, and the pages stay without one:
+  the CSP keeps `default-src 'none'`.
+
+Security review (rule 6): no check is weakened and no header changes. The passwords are compared with `!=`: both come from
+the same form, so there is no secret to time. Neither password is ever written back into a page. The agreement's link targets
+are the validated `TermsURL` and `PrivacyURL`, written through `html/template`; a message of the catalog is text there, not markup.
+They open with `rel="noopener"`, and get the bare origin as referrer (decision 92), as the footer's links do.
+
+Tests: `TestSignUpAsksForThePasswordTwice`, `TestResetAsksForThePasswordTwice`, `TestSignUpAsksToAgreeToTheTerms`,
+`TestFormsWithoutTheNewFieldsKeepWorking`; `TestPagesAreAccessibleAndEscaped` and `TestSecurityHeadersOnEveryPage` pass unchanged.
