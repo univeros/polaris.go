@@ -26,6 +26,11 @@ are unchanged, and there is no migration.
   or `reset.html`** through `ui.Config.Templates`, nothing changes for you: a page checks a field only when the form
   carries it. Add `password_confirm` and `accept_terms` as the built-in files have them to get the checks.
 
+### Changed
+
+- `plugins/ui`: when a password is refused on the reset page (too short, or the two differ), the token from the email link
+  stays in its hidden field. It came back in a visible field. A token that is refused is still shown, to correct (decision 93).
+
 ## [1.1.2] - 2026-12-11
 
 The forms of the sign-in pages of `plugins/ui` work in browsers. Upgrade if you use them. Nothing else changes, and there is
