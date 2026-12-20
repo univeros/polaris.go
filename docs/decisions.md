@@ -3591,3 +3591,5 @@ They open with `rel="noopener"`, and get the bare origin as referrer (decision 9
 
 Tests: `TestSignUpAsksForThePasswordTwice`, `TestResetAsksForThePasswordTwice`, `TestSignUpAsksToAgreeToTheTerms`,
 `TestFormsWithoutTheNewFieldsKeepWorking`; `TestPagesAreAccessibleAndEscaped` and `TestSecurityHeadersOnEveryPage` pass unchanged.
+
+Released as `v1.2.0`: a feature. Nothing in the Go API, the routes or the stored data changes.

@@ -9,6 +9,12 @@ Breaking changes are marked **Breaking**.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
+The sign-up and reset pages of `plugins/ui` ask for the password twice, and the sign-up page asks the user to agree to your
+terms and privacy policy when you link them. Nothing changes if you do not use `plugins/ui`. The Go API and the JSON routes
+are unchanged, and there is no migration.
+
 ### Added
 
 - `plugins/ui`: the sign-up and reset pages ask for the password twice, and refuse two that differ (422, before the route
@@ -1136,7 +1142,8 @@ First release under the module path `github.com/univeros/polaris.go`.
 `v0.1.0` was tagged under the earlier module path `github.com/univeros/polaris-go`; it cannot be
 fetched as `github.com/univeros/polaris.go`. `v0.1.1` is the same code under the new path.
 
-[Unreleased]: https://github.com/univeros/polaris.go/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/univeros/polaris.go/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/univeros/polaris.go/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/univeros/polaris.go/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/univeros/polaris.go/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/univeros/polaris.go/compare/v1.0.0...v1.1.0
