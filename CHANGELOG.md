@@ -9,10 +9,10 @@ Breaking changes are marked **Breaking**.
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-20
+## [1.2.0] - 2026-12-22
 
 The sign-up and reset pages of `plugins/ui` ask for the password twice, and the sign-up page asks the user to agree to your
-terms and privacy policy when you link them. Nothing changes if you do not use `plugins/ui`. The Go API and the JSON routes
+terms and privacy policy when you link them. Without `plugins/ui` only the dependencies change. The Go API and the JSON routes
 are unchanged, and there is no migration.
 
 ### Added
@@ -30,6 +30,8 @@ are unchanged, and there is no migration.
 
 - `plugins/ui`: when a password is refused on the reset page (too short, or the two differ), the token from the email link
   stays in its hidden field. It came back in a visible field. A token that is refused is still shown, to correct (decision 93).
+- Dependencies: `go-sql-driver/mysql` 1.11.0, `modelcontextprotocol/go-sdk` 1.9.1, OpenTelemetry 1.48.0 (`otelhttp` 0.73.0),
+  `golang.org/x/crypto` 0.60.0, `modernc.org/sqlite` 1.64.0 (#68). Your module's own versions rise to these if they were lower.
 
 ## [1.1.2] - 2026-12-11
 
