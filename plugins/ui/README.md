@@ -34,7 +34,7 @@ Every field is optional.
 | `AppName` | `Account` | shown in the header and the titles |
 | `LogoURL` | none | a path or an `https` URL (its origin joins `img-src`) |
 | `PrimaryColor`, `PrimaryColorDark` | built-in shades | `#rrggbb` for buttons, links, focus rings; dark mode uses the second |
-| `TermsURL`, `PrivacyURL` | none | footer links |
+| `TermsURL`, `PrivacyURL` | none | footer links; with either set, sign-up asks the user to agree (below) |
 | `AfterSignIn` | `/` | where a sign-in without `return_to` ends |
 | `AfterSignOut` | the sign-in page | where a sign-out ends |
 | `RedirectOrigins` | none | origins besides `BaseURL`'s a `return_to` may point at (`https://other.example.com`) |
@@ -73,11 +73,11 @@ Under `polaris.Config.PathPrefix` + `/auth/ui` (`ui.Prefix`):
 | --- | --- | --- |
 | `/sign-in` | the form (`?return_to=`) | `POST /auth/login`; a session, or the MFA step |
 | `/mfa` | the factors of the sign-in under way | `POST /auth/mfa/challenge` (send a code), `/auth/mfa/verify` (a code or a recovery code) |
-| `/sign-up` | the form | `POST /auth/register`, then `/check-email` whatever the outcome |
+| `/sign-up` | the form: the password twice and, with `TermsURL` or `PrivacyURL`, the agreement | `POST /auth/register`, then `/check-email` whatever the outcome |
 | `/check-email` | paste the code, or ask again | `POST /auth/email/verify/resend` |
 | `/verify` | `?token=` from the email: a page with one button (opening the link verifies nothing, mail scanners follow links); else the form for the code | `POST /auth/email/verify` |
 | `/forgot` | the form | `POST /auth/password/forgot`; the same answer for every address |
-| `/reset` | `?token=` from the email, or paste the code | `POST /auth/password/reset`; every session ends |
+| `/reset` | `?token=` from the email, or paste the code; the new password twice | `POST /auth/password/reset`; every session ends |
 | `/sign-out` | a confirmation | `POST /auth/logout`, the cookies cleared |
 | `/refresh` | renews the session from its cookie, back to `?return_to=`; else to sign-in | |
 | `/consent` | the OAuth request (`?request=`), or the code at once when already granted | `POST /oauth2/authorize/decision` |
@@ -87,6 +87,24 @@ Under `polaris.Config.PathPrefix` + `/auth/ui` (`ui.Prefix`):
 With `plugins/oauth` installed and its `ConsentURL` / `DeviceURL` empty, the provider sends browsers
 to `/consent` and `/device` (`oauth.PageProvider`); `DeviceURL` filled this way turns the device flow on.
 
+## What the forms check themselves
+
+Two things are checked by the page, before the route runs, and answer 422 with the error summary:
+
+- **The password twice.** Sign-up and reset ask for the password again (`password_confirm`); the two
+  must be equal.
+- **The agreement.** With `TermsURL` or `PrivacyURL` set, sign-up shows a required checkbox
+  (`accept_terms`), "I agree to the Terms of Service and the Privacy Policy." with both as links (one of
+  them when only one is set). Its sentence is a message with the placeholders `{terms}` and `{privacy}`
+  (`agree_both`, `agree_terms`, `agree_privacy`; the link texts are `terms_of_service` and
+  `privacy_policy`), so a locale orders it as its grammar needs. Nothing is stored about the agreement.
+
+A page checks a field only when the form carries it, so a `sign-up.html` or `reset.html` of your own
+without them keeps working; to get the checks, add the fields as the built-in files have them
+(`accept_terms` is a hidden field with the value `0` followed by the checkbox with the value `1`).
+`POST /auth/register` and `POST /auth/password/reset` know neither field: a client of the JSON routes
+checks both itself.
+
 ## Theming
 
 `Config.Templates` replaces any of `layout.html`, `sign-in.html`, `mfa.html`, `sign-up.html`,
@@ -94,7 +112,9 @@ to `/consent` and `/device` (`oauth.PageProvider`); `DeviceURL` filled this way 
 (also the device decision), `device.html`, `message.html` and `style.css`; the rest stay built in. A page
 defines `{{define "content"}}`, the layout renders it with the data `.T` (the messages), `.App`,
 `.Base`, `.CSRF`, `.Errors`, `.Notice`, `.ReturnTo` and the page's fields (start from the built-in files
-in `plugins/ui/templates`). Every form must keep its `csrf` field. A host template that
+in `plugins/ui/templates`; sign-up also has `.Agreement`, the parts of the checkbox's sentence, each a `.Text` that is a link
+when its `.Href` is set, and `.Accepted`, whether the box came ticked).
+Every form must keep its `csrf` field. A host template that
 renders a captcha posts its token as `captcha_token`, which reaches sentinel.
 
 ## Sessions and cookies

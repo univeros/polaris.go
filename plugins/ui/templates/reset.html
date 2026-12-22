@@ -6,6 +6,8 @@
 {{end}}<label for="new_password">{{.T.new_password}}</label>
 <input id="new_password" name="new_password" type="password" autocomplete="new-password" required minlength="{{.MinLength}}" aria-describedby="password-hint"{{if .TokenGiven}} autofocus{{end}}>
 <p class="hint" id="password-hint">{{.PasswordHint}}</p>
+<label for="password_confirm">{{.T.confirm_password}}</label>
+<input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required minlength="{{.MinLength}}">
 <button type="submit">{{.T.reset}}</button>
 </form>
 {{end}}

@@ -26,6 +26,7 @@ h2 { font-size: 1.1rem; margin: 28px 0 8px; }
 p { margin: 12px 0; }
 label { display: block; font-weight: 500; margin: 16px 0 6px; }
 label.choice { font-weight: 400; margin: 6px 0; }
+label.agree { margin-top: 16px; }
 fieldset { border: 0; padding: 0; margin: 0; }
 legend { font-weight: 500; padding: 0; }
 input[type=email], input[type=password], input[type=text] {

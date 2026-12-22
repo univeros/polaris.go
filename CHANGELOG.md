@@ -9,6 +9,30 @@ Breaking changes are marked **Breaking**.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+The sign-up and reset pages of `plugins/ui` ask for the password twice, and the sign-up page asks the user to agree to your
+terms and privacy policy when you link them. Without `plugins/ui` only the dependencies change. The Go API and the JSON routes
+are unchanged, and there is no migration.
+
+### Added
+
+- `plugins/ui`: the sign-up and reset pages ask for the password twice, and refuse two that differ (422, before the route
+  runs). With `ui.Config.TermsURL` or `PrivacyURL` set, the sign-up page has a required checkbox, "I agree to the Terms
+  of Service and the Privacy Policy.", linked to them; nothing is stored about it. New messages: `confirm_password`,
+  `agree_both`, `agree_terms`, `agree_privacy`, `terms_of_service`, `privacy_policy`, `error_password_mismatch`,
+  `error_agreement`. The pages still ship no JavaScript, and the JSON routes are unchanged (decision 93). **If you set
+  `TermsURL` or `PrivacyURL`**, your sign-up page gains the checkbox with this release. **If you override `sign-up.html`
+  or `reset.html`** through `ui.Config.Templates`, nothing changes for you: a page checks a field only when the form
+  carries it. Add `password_confirm` and `accept_terms` as the built-in files have them to get the checks.
+
+### Changed
+
+- `plugins/ui`: when a password is refused on the reset page (too short, or the two differ), the token from the email link
+  stays in its hidden field. It came back in a visible field. A token that is refused is still shown, to correct (decision 93).
+- Dependencies: `go-sql-driver/mysql` 1.11.0, `modelcontextprotocol/go-sdk` 1.9.1, OpenTelemetry 1.48.0 (`otelhttp` 0.73.0),
+  `golang.org/x/crypto` 0.60.0, `modernc.org/sqlite` 1.64.0 (#68). Your module's own versions rise to these if they were lower.
+
 ## [1.1.2] - 2026-12-11
 
 The forms of the sign-in pages of `plugins/ui` work in browsers. Upgrade if you use them. Nothing else changes, and there is
@@ -1125,7 +1149,8 @@ First release under the module path `github.com/univeros/polaris.go`.
 `v0.1.0` was tagged under the earlier module path `github.com/univeros/polaris-go`; it cannot be
 fetched as `github.com/univeros/polaris.go`. `v0.1.1` is the same code under the new path.
 
-[Unreleased]: https://github.com/univeros/polaris.go/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/univeros/polaris.go/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/univeros/polaris.go/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/univeros/polaris.go/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/univeros/polaris.go/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/univeros/polaris.go/compare/v1.0.0...v1.1.0

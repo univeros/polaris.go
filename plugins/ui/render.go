@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"regexp"
 	"strconv"
 )
 
@@ -90,6 +91,8 @@ type view struct {
 	TokenGiven   bool
 	MinLength    int
 	PasswordHint string
+	Agreement    []part // what the sign-up checkbox says; empty without terms or a privacy policy
+	Accepted     bool   // the checkbox was ticked in the form this page answers
 
 	Factors []factorView
 
@@ -105,6 +108,39 @@ type factorView struct {
 	Checked   bool
 }
 
+// part is a piece of a sentence: text, or a link when Href is set.
+type part struct{ Text, Href string }
+
+// placeholder is where the agreement sentence names a document.
+var placeholder = regexp.MustCompile(`\{(?:terms|privacy)\}`)
+
+// agreement is what the sign-up checkbox says: the catalog's sentence for the documents the host
+// links (Config.TermsURL, Config.PrivacyURL), its {terms} and {privacy} as links to them. Nil
+// when the host links neither: there is nothing to agree to. The template writes the parts, so
+// html/template escapes each for its place.
+func agreement(t map[string]string, a app) []part {
+	key := "agree_both"
+	switch {
+	case a.Terms == "" && a.Privacy == "":
+		return nil
+	case a.Privacy == "":
+		key = "agree_terms"
+	case a.Terms == "":
+		key = "agree_privacy"
+	}
+	links := map[string]part{
+		"{terms}":   {Text: t["terms_of_service"], Href: a.Terms},
+		"{privacy}": {Text: t["privacy_policy"], Href: a.Privacy},
+	}
+	var parts []part
+	rest := t[key]
+	for at := placeholder.FindStringIndex(rest); at != nil; at = placeholder.FindStringIndex(rest) {
+		parts = append(parts, part{Text: rest[:at[0]]}, links[rest[at[0]:at[1]]])
+		rest = rest[at[1]:]
+	}
+	return append(parts, part{Text: rest})
+}
+
 type clientView struct{ Name, Logo, Policy, Terms string }
 
 type scopeView struct{ Name, Description string }
@@ -113,10 +149,11 @@ type scopeView struct{ Name, Description string }
 func (p *Plugin) newView(w http.ResponseWriter, r *http.Request, titleKey string) *view {
 	lang, t := negotiate(p.catalogs, r.Header.Get("Accept-Language"))
 	minLen := p.g.Auth().Password.MinLength
+	host := app{Name: p.cfg.AppName, Logo: p.cfg.LogoURL, Terms: p.cfg.TermsURL, Privacy: p.cfg.PrivacyURL}
 	return &view{
-		Lang: lang, T: t, Base: p.base, Title: t[titleKey], CSRF: p.csrfToken(w, r),
-		App:       app{Name: p.cfg.AppName, Logo: p.cfg.LogoURL, Terms: p.cfg.TermsURL, Privacy: p.cfg.PrivacyURL},
+		Lang: lang, T: t, Base: p.base, Title: t[titleKey], CSRF: p.csrfToken(w, r), App: host,
 		MinLength: minLen, PasswordHint: format(t["password_hint"], "min", strconv.Itoa(minLen)),
+		Agreement: agreement(t, host),
 	}
 }
 
